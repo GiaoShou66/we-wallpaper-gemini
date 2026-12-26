@@ -112,6 +112,7 @@ internal sealed class Backdrop
     // Somebody else closed the wallpaper window, or Wallpaper Engine stopped.
     public void Lose()
     {
+        Log.Write("The wallpaper window closed, but not because of this app.");
         GeminiWindows.SetOpacity(Gemini, 100);
         mirror.Hide();
         Window = HWND.Null;

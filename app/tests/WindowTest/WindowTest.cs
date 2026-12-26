@@ -842,9 +842,10 @@ internal static class WindowTest
     // The next window below. Null when that does not show a wallpaper, or when its place or size is wrong.
     private static HWND WallpaperBehind(HWND window)
     {
-        HWND below = Native.NextVisible(window);
-        // Nobody sees the windows outside of the screens.
-        while (!below.IsNull && !IsOnScreen(below)) below = Native.NextVisible(below);
+        // Nobody sees the windows outside of the screens. This is one list of all windows, because a walk
+        // from window to window ends too early when one of them closes at that moment.
+        List<HWND> onScreen = Native.FindWindows(IsOnScreen);
+        HWND below = onScreen.ElementAtOrDefault(onScreen.IndexOf(window) + 1);
         PInvoke.GetWindowRect(below, out RECT place);
         if (IsMirror(below) && place.Equals(Native.FrameBounds(window))) return below;
         return HWND.Null;
