@@ -2,7 +2,6 @@
 // The small chats that open with Alt+Space and Alt+G have no frame, so they stay as they are.
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.WindowsAndMessaging;
@@ -29,8 +28,7 @@ internal static class GeminiWindows
 
         uint processId = Native.ProcessId(window);
         if (OnlyProcess != 0 && processId != OnlyProcess) return false;
-        string program = Path.GetFileName(Native.ProgramPath(processId));
-        return string.Equals(program, Config.GeminiProgram, StringComparison.OrdinalIgnoreCase);
+        return GeminiPath.IsGemini(Native.ProgramPath(processId));
     }
 
     // Never below the lowest opacity, so the window cannot disappear.

@@ -15,6 +15,7 @@ public static class Config
     public const int ShowWindowMessage = 0x8001; // WM_APP + 1
 
     public const string GeminiProgram = "Gemini.exe";
+    public const string GeminiFolder = @"\Google\Gemini\"; // somewhere in the path of the program
     public const string GeminiClass = "Chrome_WidgetWin_1";
     public const int MostGeminiWindows = 2; // each one needs extra graphics power
     public const string SnapBarClass = "XamlExplorerHostIslandWindow"; // at the top of the screen in Windows 11
@@ -38,7 +39,7 @@ public static class Config
     public const string GitHubPage = "https://github.com/GiaoShou66/we-wallpaper-gemini";
     public const string ReleasesPage = GitHubPage + "/releases/latest";
 
-    // Directly in the user's folder, so the plugin and Gemini find it easily.
+    // Directly in the user's folder, so the plugin finds it easily.
     // Only the tests use another folder.
     public static string DataFolder { get; set; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".we-wallpaper-gemini");

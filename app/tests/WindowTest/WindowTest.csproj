@@ -1,8 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <!-- The app only accepts windows of a program with this name. -->
+    <!-- The app only accepts windows of a program with this name in such a folder. -->
     <AssemblyName>Gemini</AssemblyName>
+    <OutputPath>bin\$(Configuration)\Google\Gemini\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <UseWindowsForms>true</UseWindowsForms>
     <!-- For UI Automation, see AppWindow.cs. -->
     <UseWPF>true</UseWPF>

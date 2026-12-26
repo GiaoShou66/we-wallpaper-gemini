@@ -35,7 +35,7 @@ jobs:
           app/tests/FakeEngine/install.ps1
           app/tests/ElectronWindow/make.ps1
       - name: Test the windows
-        run: app/tests/WindowTest/bin/Release/net10.0-windows/Gemini.exe -TestWebSound -TestSnapBar
+        run: app/tests/WindowTest/bin/Release/Google/Gemini/Gemini.exe -TestWebSound -TestSnapBar
 
       - name: Publish the app
         run: dotnet publish app/src/WeWallpaperGemini -c Release -r win-x64 --self-contained
