@@ -12,6 +12,7 @@ internal static class FakeEngine
 {
     private const string ClassName = "WPEOverlappedWallpaper";
     private const uint WithoutFrame = 0x80000000;
+    private const uint WithOpacity = 0x00080000;
     private const uint WM_DESTROY = 0x0002;
     private const int WithoutFocus = 4; // Wallpaper Engine does not take it either
     private const int Stripe = 80;
@@ -41,6 +42,8 @@ internal static class FakeEngine
     private static extern nint DefWindowProc(nint window, uint message, nint first, nint second);
     [DllImport("user32.dll")]
     private static extern bool ShowWindow(nint window, int how);
+    [DllImport("user32.dll")]
+    private static extern bool SetLayeredWindowAttributes(nint window, uint color, byte opacity, uint flags);
 
     private static readonly WindowProcedure procedure = OnMessage; // kept here, so it is not collected while Windows calls it
     private static int step;
@@ -61,9 +64,12 @@ internal static class FakeEngine
         definition.Procedure = procedure;
         definition.Name = ClassName;
         RegisterClass(ref definition);
-        nint window = CreateWindowEx(0, ClassName, Find(args, "-playInWindow"), WithoutFrame,
+        // Windows cuts off what a normal window draws outside of the screens, but not in a window with an opacity.
+        // Wallpaper Engine draws with the graphics card, so it does not need that.
+        nint window = CreateWindowEx(WithOpacity, ClassName, Find(args, "-playInWindow"), WithoutFrame,
             int.Parse(Find(args, "-x")), int.Parse(Find(args, "-y")),
             int.Parse(Find(args, "-width")), int.Parse(Find(args, "-height")), 0, 0, 0, 0);
+        SetLayeredWindowAttributes(window, 0, 255, 2); // solid
         ShowWindow(window, WithoutFocus);
         using System.Windows.Forms.Timer timer = new() { Interval = 30 };
         timer.Tick += (sender, tick) => Draw(window);

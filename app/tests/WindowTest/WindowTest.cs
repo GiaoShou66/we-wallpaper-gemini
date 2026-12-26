@@ -958,16 +958,18 @@ internal static class WindowTest
         return Screenshot.Difference(before, Screenshot.OfWindow(wallpaper)) > 0.1;
     }
 
-    // The stand-in is black, so all light on the screen there comes from the wallpaper.
+    // The stand-in is black and solid, so all light on the screen there comes from the wallpaper.
     private static bool ShinesThrough()
     {
         byte[] before = Screenshot.OfScreen(gemini);
         Thread.Sleep(300);
         byte[] after = Screenshot.OfScreen(gemini);
-        double light = Screenshot.Difference(new byte[before.Length], after);
+        byte[] black = new byte[before.Length];
+        bool wasThere = Screenshot.Difference(black, before) > 1; // else the change is only that it came
+        double light = Screenshot.Difference(black, after);
         double change = Screenshot.Difference(before, after);
         Console.WriteLine("      light through the black window: " + light.ToString("0.0") + ", change in 0.3 s: " + change.ToString("0.00"));
-        return light > 1 && light < 39 && change > 0.02; // more than 15% of 255 comes from another window in front
+        return wasThere && light > 1 && light < 39 && change > 0.02; // more than 15% of 255 comes from another window in front
     }
 
     private static Color ReadScreen(Point place)
