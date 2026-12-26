@@ -1,4 +1,4 @@
-// Finds the windows of the Gemini app and sets how see-through they are.
+// Finds the windows of the Gemini app.
 // The small chats that open with Alt+Space and Alt+G have no frame, so they stay as they are.
 using System;
 using System.Collections.Generic;
@@ -31,17 +31,10 @@ internal static class GeminiWindows
         return GeminiPath.IsGemini(Native.ProgramPath(processId));
     }
 
-    // Never below the lowest opacity, so the window cannot disappear.
-    public static void SetOpacity(HWND window, int percent)
+    // Version 0.1.0 made Gemini itself see-through, and it stayed like that when the app was killed.
+    public static void MakeSolid(HWND window)
     {
-        byte wanted = (byte)(Math.Clamp(percent, Config.LowestOpacity, 100) * 255 / 100);
-        WINDOW_EX_STYLE style = Native.ExtendedStyle(window);
-        if (!style.HasFlag(WINDOW_EX_STYLE.WS_EX_LAYERED))
-        {
-            if (wanted == 255) return;
-            Native.SetExtendedStyle(window, style | WINDOW_EX_STYLE.WS_EX_LAYERED);
-        }
-        if (Native.Alpha(window) == wanted) return;
-        PInvoke.SetLayeredWindowAttributes(window, default, wanted, LAYERED_WINDOW_ATTRIBUTES_FLAGS.LWA_ALPHA);
+        if (Native.Alpha(window) < 0) return; // it has no opacity of its own
+        PInvoke.SetLayeredWindowAttributes(window, default, 255, LAYERED_WINDOW_ATTRIBUTES_FLAGS.LWA_ALPHA);
     }
 }

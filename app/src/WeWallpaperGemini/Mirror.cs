@@ -1,6 +1,8 @@
-// The window that shows the wallpaper: directly behind Gemini, or in front of it while the user drags it.
+// The window that shows the wallpaper. It lies see-through in front of Gemini, and that looks the same as a wallpaper
+// behind a see-through Gemini. But Gemini itself stays solid, so the user never sees another window through it.
 // Windows draws the live picture of the wallpaper window in it, in any size and at once.
 // Wallpaper Engine itself needs 0.1 seconds for every new size.
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 using Windows.Win32;
@@ -28,16 +30,18 @@ internal sealed class Mirror : NativeWindow
                 | WINDOW_EX_STYLE.WS_EX_LAYERED | WINDOW_EX_STYLE.WS_EX_TRANSPARENT
                 | WINDOW_EX_STYLE.WS_EX_NOREDIRECTIONBITMAP)
         });
-        PInvoke.SetLayeredWindowAttributes(Window, default, 255, LAYERED_WINDOW_ATTRIBUTES_FLAGS.LWA_ALPHA);
         Native.RemoveBorder(Window);
     }
 
     public HWND Window => (HWND)Handle;
 
-    // In percent. In front of Gemini it is always less than 100, so Gemini never disappears.
-    public int Opacity { get; set; } = 100;
-
-    public bool IsInFront => Opacity < 100;
+    // How much the user sees of Gemini, in percent. Never less than the lowest opacity, so Gemini cannot disappear.
+    public void SetOpacity(int percent)
+    {
+        byte wanted = (byte)((100 - Math.Clamp(percent, Config.LowestOpacity, 100)) * 255 / 100);
+        if (Native.Alpha(Window) == wanted) return;
+        PInvoke.SetLayeredWindowAttributes(Window, default, wanted, LAYERED_WINDOW_ATTRIBUTES_FLAGS.LWA_ALPHA);
+    }
 
     // The picture before it goes away when this one is there.
     public void Show(HWND window)
@@ -54,25 +58,36 @@ internal sealed class Mirror : NativeWindow
         if (before != 0) PInvoke.DwmUnregisterThumbnail(before);
     }
 
-    // Directly behind Gemini or in front of it. With "isNext" it is there already, and only its place is wrong.
-    public void Place(HWND gemini, RECT place, bool isNext)
+    // Moves only the edges. The order of the windows stays.
+    public void Move(RECT place)
     {
-        SET_WINDOW_POS_FLAGS flags = SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_SHOWWINDOW;
-        if (isNext) flags |= SET_WINDOW_POS_FLAGS.SWP_NOZORDER;
         PInvoke.GetWindowRect(Window, out RECT now);
-        // Before the window, so its new edge is never empty, and so it is see-through when it comes in front.
-        bool isFirst = IsInFront || place.Width > now.Width || place.Height > now.Height;
+        // The picture before the window, so its new edge is never empty.
+        bool isFirst = place.Width > now.Width || place.Height > now.Height;
         if (isFirst) Fit(place.Size);
-        HWND above = gemini;
-        if (IsInFront && !isNext)
-        {
-            // When the user lets go of Gemini, Windows puts it in front of all normal windows. So this one is always on top then.
-            PInvoke.SetWindowPos(Window, HWND.HWND_TOPMOST, 0, 0, 0, 0, SET_WINDOW_POS_FLAGS.SWP_NOSIZE
-                | SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE);
-            above = Native.LastOnTop(gemini); // but the taskbar stays above it
-        }
-        PInvoke.SetWindowPos(Window, above, place.X, place.Y, place.Width, place.Height, flags);
+        PInvoke.SetWindowPos(Window, default, place.X, place.Y, place.Width, place.Height,
+            SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_NOZORDER);
         if (!isFirst) Fit(place.Size);
+    }
+
+    // Directly in front of Gemini. With "isOnTop" also in front of all normal windows.
+    public void PutInFront(HWND gemini, bool isOnTop)
+    {
+        HWND above;
+        if (isOnTop)
+        {
+            PutBelow(HWND.HWND_TOPMOST, default);
+            above = Native.LastOnTop(gemini); // the taskbar stays above it
+        }
+        else
+        {
+            PutBelow(HWND.HWND_NOTOPMOST, default);
+            above = PInvoke.GetWindow(gemini, GET_WINDOW_CMD.GW_HWNDPREV);
+        }
+        if (above == Window) above = PInvoke.GetWindow(Window, GET_WINDOW_CMD.GW_HWNDPREV);
+        // Without a window above, null puts it in front of all normal windows.
+        if (above.IsNull && Native.IsOnTop(gemini)) above = HWND.HWND_TOPMOST;
+        PutBelow(above, SET_WINDOW_POS_FLAGS.SWP_SHOWWINDOW);
     }
 
     public void Hide()
@@ -92,17 +107,21 @@ internal sealed class Mirror : NativeWindow
         if (message.Msg != PInvoke.WM_CLOSE) base.WndProc(ref message);
     }
 
+    private void PutBelow(HWND above, SET_WINDOW_POS_FLAGS more)
+    {
+        PInvoke.SetWindowPos(Window, above, 0, 0, 0, 0, SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE
+            | SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | more);
+    }
+
     private void Fit(Size size)
     {
         if (size.IsEmpty || PInvoke.DwmQueryThumbnailSourceSize(picture, out SIZE full).Failed) return;
         DWM_THUMBNAIL_PROPERTIES wanted = new()
         {
-            dwFlags = PInvoke.DWM_TNP_RECTSOURCE | PInvoke.DWM_TNP_RECTDESTINATION | PInvoke.DWM_TNP_VISIBLE
-                | PInvoke.DWM_TNP_OPACITY,
+            dwFlags = PInvoke.DWM_TNP_RECTSOURCE | PInvoke.DWM_TNP_RECTDESTINATION | PInvoke.DWM_TNP_VISIBLE,
             rcSource = Cover.Find(full, size),
             rcDestination = new Rectangle(Point.Empty, size),
-            fVisible = true,
-            opacity = (byte)(Opacity * 255 / 100)
+            fVisible = true
         };
         PInvoke.DwmUpdateThumbnailProperties(picture, wanted);
     }

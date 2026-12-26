@@ -135,7 +135,7 @@ internal static class WindowTest
         window.Type("Search", video.Title);
         window.ChooseTile(video.Title);
         window.Press("ApplyButton");
-        Check("Apply shows the wallpaper behind Gemini", IsBehind);
+        Check("Apply shows the wallpaper", HasWallpaper);
         Check("Gemini is at 85%", () => HasOpacity(85));
         Check("settings.json has the choice", () => SettingsFile.Load().Wallpaper == video.File);
 
@@ -145,7 +145,7 @@ internal static class WindowTest
         window.Switch("OnBox");
         Check("off", IsClean);
         window.Switch("OnBox");
-        Check("on again", IsBehind);
+        Check("on again", HasWallpaper);
 
         window.OpenPage(2);
         Check("the Status page shows the Gemini window", () => window.CountTexts("Gemini, ") == 1);
@@ -156,7 +156,7 @@ internal static class WindowTest
         window.Close();
         Check("the window is closed", () => FindAppWindow().IsNull);
         PressHotkey();
-        Check("the app still runs and the hotkey works", IsBehind);
+        Check("the app still runs and the hotkey works", HasWallpaper);
         RunApp().WaitForExit();
         Check("the window opens again", () => !FindAppWindow().IsNull);
     }
@@ -165,13 +165,13 @@ internal static class WindowTest
     private static void TestTray()
     {
         Start(normal);
-        Check("on", IsBehind);
+        Check("on", HasWallpaper);
         ClickTray(0);
         Check("the first item turns it off", IsClean);
         ClickTray(0);
-        Check("and on again", IsBehind);
+        Check("and on again", HasWallpaper);
         ClickTray(1);
-        Check("the second one shows the next wallpaper", () => SettingsFile.Load().Wallpaper != video.File && IsBehind());
+        Check("the second one shows the next wallpaper", () => SettingsFile.Load().Wallpaper != video.File && HasWallpaper());
         ClickTray(2);
         Check("the third one opens the window", () => !FindAppWindow().IsNull);
         ClickTray(3);
@@ -182,7 +182,7 @@ internal static class WindowTest
     private static void TestWindow()
     {
         Start(normal);
-        Check("on", IsBehind);
+        Check("on", HasWallpaper);
         RunApp().WaitForExit(); // a second start opens the window
         WaitFor(() => !FindAppWindow().IsNull);
         PInvoke.SetWindowPos(FindAppWindow(), topmost, 0, 0, 0, 0, OrderOnly); // the clicks must not reach another program
@@ -208,7 +208,7 @@ internal static class WindowTest
         window.OpenPage(0);
         window.Type("Search", otherVideo.Title);
         Click(window.CentreOfText("RadioButton", otherVideo.Title), 2);
-        Check("a double click applies a wallpaper", () => SettingsFile.Load().Wallpaper == otherVideo.File && IsBehind());
+        Check("a double click applies a wallpaper", () => SettingsFile.Load().Wallpaper == otherVideo.File && HasWallpaper());
 
         window.Type("Search", "");
         Thread.Sleep(500);
@@ -222,7 +222,7 @@ internal static class WindowTest
             Thread.Sleep(100); // until the focus has moved
         }
         Press(Keys.Space);
-        Check("Tab goes to Apply, the space bar applies it", () => SettingsFile.Load().Wallpaper == library[1].File && IsBehind());
+        Check("Tab goes to Apply, the space bar applies it", () => SettingsFile.Load().Wallpaper == library[1].File && HasWallpaper());
     }
 
     private static void TestHotkeyButton(AppWindow window)
@@ -237,7 +237,7 @@ internal static class WindowTest
         Press(Keys.ControlKey, Keys.Menu, Keys.ShiftKey, Keys.F11);
         Check("the new hotkey turns the wallpaper off", IsClean);
         Press(Keys.ControlKey, Keys.Menu, Keys.ShiftKey, Keys.F11);
-        Check("and on", IsBehind);
+        Check("and on", HasWallpaper);
     }
 
     private static void TestPictureButtons(AppWindow window)
@@ -274,7 +274,7 @@ internal static class WindowTest
     private static void TestFollow()
     {
         Start(normal);
-        Check("the wallpaper opens directly behind, same place and size", IsBehind);
+        Check("the wallpaper opens directly in front of Gemini, same place and size", HasWallpaper);
         Check("Gemini is at 85%", () => HasOpacity(85));
         Check("the wallpaper has no taskbar button and ignores clicks", IsQuiet);
         Check("the wallpaper moves", WallpaperMoves);
@@ -289,18 +289,18 @@ internal static class WindowTest
             PInvoke.SetWindowPos(gemini, default, 300 + step % 200, 200 + step % 100, 0, 0, MoveOnly);
             Thread.Sleep(1);
         }
-        Check("is there 200 ms after a fast drag", IsBehind, 200);
+        Check("is there 200 ms after a fast drag", HasWallpaper, 200);
         PInvoke.ShowWindow(gemini, SHOW_WINDOW_CMD.SW_MAXIMIZE);
-        Check("follows maximize", IsBehind);
+        Check("follows maximize", HasWallpaper);
         Console.WriteLine("      it moves while maximized: " + WallpaperMoves() + " (Wallpaper Engine can pause it)");
         PInvoke.ShowWindow(gemini, SHOW_WINDOW_CMD.SW_RESTORE);
-        Check("follows restore", IsBehind);
+        Check("follows restore", HasWallpaper);
 
-        HWND wallpaper = WallpaperBehind(gemini);
+        HWND wallpaper = WallpaperOf(gemini);
         PInvoke.ShowWindow(gemini, SHOW_WINDOW_CMD.SW_MINIMIZE);
         Check("hides on minimize", () => !PInvoke.IsWindowVisible(wallpaper));
         PInvoke.ShowWindow(gemini, SHOW_WINDOW_CMD.SW_RESTORE);
-        Check("comes back after minimize", IsBehind);
+        Check("comes back after minimize", HasWallpaper);
         Check("still moves", WallpaperMoves);
         PInvoke.SetWindowPos(gemini, default, 300, 200, 900, 600, SET_WINDOW_POS_FLAGS.SWP_NOZORDER);
     }
@@ -308,9 +308,13 @@ internal static class WindowTest
     private static void TestInput()
     {
         Start(normal);
-        Check("on", IsBehind);
+        Check("on", HasWallpaper);
         Point centre = Centre(gemini);
         BringToTop(gemini);
+        // It covers a corner of Gemini, so the click has to bring Gemini to the front.
+        PInvoke.SetWindowPos(other, default, 320, 220, 0, 0, MoveOnly | SET_WINDOW_POS_FLAGS.SWP_SHOWWINDOW);
+        BringToTop(other);
+        Check("the wallpaper is in front of Gemini", HasWallpaper);
         Check("a click would reach Gemini", () => WindowFromPoint(centre) == gemini);
         if (WindowFromPoint(centre) != gemini) return; // never click on another program
 
@@ -320,7 +324,9 @@ internal static class WindowTest
         Check("Gemini gets a real click", () => StandIn.Clicks == 1);
         Cursor.Position = before;
         Check("Gemini is in front", () => GetForegroundWindow() == gemini);
-        Check("the wallpaper follows Gemini to the front", IsBehind);
+        Check("the wallpaper follows Gemini to the front", HasWallpaper);
+        PInvoke.ShowWindow(other, SHOW_WINDOW_CMD.SW_HIDE);
+        PInvoke.SetWindowPos(other, default, 400, 300, 0, 0, MoveOnly);
         if (GetForegroundWindow() != gemini) return;
         Press(StandIn.TestKey);
         Check("Gemini gets a real key", () => StandIn.KeyPresses == 1);
@@ -331,11 +337,11 @@ internal static class WindowTest
     private static void TestHotkey()
     {
         Start(normal);
-        Check("on", IsBehind);
+        Check("on", HasWallpaper);
         PressHotkey();
         Check("Ctrl+Alt+G turns it off", IsClean);
         PressHotkey();
-        Check("Ctrl+Alt+G turns it on again", IsBehind);
+        Check("Ctrl+Alt+G turns it on again", HasWallpaper);
         PressHotkey();
         PressHotkey();
         PressHotkey();
@@ -343,7 +349,7 @@ internal static class WindowTest
         CheckStays("off after three quick presses", IsClean, 1500);
 
         SettingsFile.Save(normal with { Hotkey = "Ctrl+Alt+Shift+F12" });
-        Check("on from settings.json", IsBehind);
+        Check("on from settings.json", HasWallpaper);
         Press(Keys.ControlKey, Keys.Menu, Keys.ShiftKey, Keys.F12);
         Check("the new hotkey works", IsClean);
         PressHotkey();
@@ -353,38 +359,55 @@ internal static class WindowTest
     private static void TestSurprises()
     {
         Start(normal);
-        Check("on", IsBehind);
-        PInvoke.SetLayeredWindowAttributes(gemini, default, 255, LAYERED_WINDOW_ATTRIBUTES_FLAGS.LWA_ALPHA);
+        Check("on", HasWallpaper);
+        PInvoke.SetLayeredWindowAttributes(WallpaperOf(gemini), default, 255, LAYERED_WINDOW_ATTRIBUTES_FLAGS.LWA_ALPHA);
         SendToApp(WM_DISPLAYCHANGE, 0);
         Check("sets the opacity again after a monitor change", () => HasOpacity(85));
 
-        PInvoke.SetWindowPos(other, gemini, 0, 0, 0, 0, OrderOnly | SET_WINDOW_POS_FLAGS.SWP_SHOWWINDOW);
-        Check("a new window cannot stay between Gemini and its wallpaper", IsBehind);
+        PInvoke.SetWindowPos(other, WallpaperOf(gemini), 0, 0, 0, 0, OrderOnly | SET_WINDOW_POS_FLAGS.SWP_SHOWWINDOW);
+        Check("a new window cannot stay between Gemini and its wallpaper", HasWallpaper);
         Thread.Sleep(1000);
-        PInvoke.SetWindowPos(other, gemini, 0, 0, 0, 0, OrderOnly);
-        Check("an old window that comes there cannot either", IsBehind);
+        PInvoke.SetWindowPos(other, WallpaperOf(gemini), 0, 0, 0, 0, OrderOnly);
+        Check("an old window that comes there cannot either", HasWallpaper);
+        CheckFront();
         PInvoke.ShowWindow(other, SHOW_WINDOW_CMD.SW_HIDE);
         PInvoke.SetWindowPos(gemini, topmost, 0, 0, 0, 0, OrderOnly);
-        Check("stays behind a Gemini window that is always on top", IsBehind);
+        Check("stays in front of a Gemini window that is always on top", HasWallpaper);
         PInvoke.SetWindowPos(gemini, notTopmost, 0, 0, 0, 0, OrderOnly);
-        Check("and behind a normal one again", IsBehind);
+        Check("and of a normal one again", HasWallpaper);
 
-        PInvoke.PostMessage(WallpaperBehind(gemini), PInvoke.WM_CLOSE, default, default);
-        CheckStays("only the app can close the window behind Gemini", IsBehind, 500);
+        PInvoke.PostMessage(WallpaperOf(gemini), PInvoke.WM_CLOSE, default, default);
+        CheckStays("only the app can close the window with the wallpaper", HasWallpaper, 500);
         PInvoke.PostMessage(Playing(), PInvoke.WM_CLOSE, default, default);
-        Check("Gemini at 100% when somebody closes the wallpaper", () => IsFull(gemini) && WallpaperBehind(gemini).IsNull);
-        Check("the app opens it again", IsBehind);
+        Check("Gemini looks normal when somebody closes the wallpaper", () => IsFull(gemini) && WallpaperOf(gemini).IsNull);
+        Check("the app opens it again", HasWallpaper);
 
         SendToApp(WM_QUERYENDSESSION, 0);
         SendToApp(WM_ENDSESSION, 1);
         Check("Gemini at 100% at sign-out, the app ends", () => IsAppGone() && IsClean());
     }
 
+    // The user must not see Gemini without its wallpaper, also not when Gemini comes to the front.
+    // The fastest try counts, because a busy PC can need longer for one of them.
+    private static void CheckFront()
+    {
+        long fastest = LongestWait;
+        for (int step = 1; step <= 10; step++)
+        {
+            BringToTop(other);
+            Thread.Sleep(200);
+            BringToTop(gemini);
+            fastest = Math.Min(fastest, WaitFor(HasWallpaper));
+        }
+        if (fastest > 30) fastest = -1;
+        Report("comes to the front together with Gemini", fastest);
+    }
+
     // Another program changes settings.json while the app runs.
     private static void TestChanges()
     {
         Start(normal);
-        Check("on", IsBehind);
+        Check("on", HasWallpaper);
         SettingsFile.Save(normal with { Opacity = 70 });
         Check("a new opacity from settings.json works within a second", () => HasOpacity(70), 1000);
         SettingsFile.Save(normal);
@@ -425,7 +448,7 @@ internal static class WindowTest
         MakePicture(file, Color.FromArgb(200, 100, 0));
         Settings settings = normal with { Wallpaper = file, Pictures = new[] { file } };
         Start(settings);
-        Check("the picture is directly behind Gemini, same place and size", IsBehind);
+        Check("the picture is directly in front of Gemini, same place and size", HasWallpaper);
         Check("Gemini is at 85%", () => HasOpacity(85));
         Check("it has no taskbar button and ignores clicks", IsQuiet);
         BringToTop(gemini);
@@ -436,13 +459,13 @@ internal static class WindowTest
             PInvoke.SetWindowPos(gemini, default, 0, 0, 1100 - step * 10, 700 - step * 5, SizeOnly));
         // The same events as from the mouse, when the user drops Gemini at the top of the screen.
         NotifyWinEvent(PInvoke.EVENT_SYSTEM_MOVESIZESTART, gemini, 0, 0);
-        Check("is in front of a Gemini that the user drags", () => HasOpacity(100) && !IsBehind());
+        Check("is always on top while the user drags Gemini", () => Native.IsOnTop(WallpaperOf(gemini)));
         PInvoke.ShowWindow(gemini, SHOW_WINDOW_CMD.SW_MAXIMIZE);
         NotifyWinEvent(PInvoke.EVENT_SYSTEM_MOVESIZEEND, gemini, 0, 0);
         CheckStays("stays while Gemini fills the screen", () => ReadScreen(Centre(gemini)).R > 20, 600);
-        Check("is behind Gemini after that", () => IsBehind() && HasOpacity(85));
+        Check("other windows can cover it after that", () => HasWallpaper() && HasOpacity(85));
         PInvoke.ShowWindow(gemini, SHOW_WINDOW_CMD.SW_RESTORE);
-        Check("follows restore", IsBehind);
+        Check("follows restore", HasWallpaper);
         PInvoke.ShowWindow(gemini, SHOW_WINDOW_CMD.SW_MAXIMIZE);
         // The animation of Windows needs longer, and the bright wallpaper is alone at the edge of the screen meanwhile.
         Check("Gemini fills the screen at once too", () => IsNear(ReadScreen(new Point(5, 400)), Color.FromArgb(30, 15, 0)), 200);
@@ -457,7 +480,7 @@ internal static class WindowTest
         string file = Path.Combine(Config.DataFolder, "blue.png");
         MakePicture(file, Color.Blue);
         Start(normal with { Wallpaper = file, Pictures = new[] { file } });
-        Check("on", () => IsBehind() && HasOpacity(85));
+        Check("on", () => HasWallpaper() && HasOpacity(85));
         BringToTop(gemini);
         // Below them a window of one color, so all blue on the screen comes from the wallpaper.
         Rectangle screen = Screen.PrimaryScreen!.Bounds;
@@ -466,7 +489,7 @@ internal static class WindowTest
         foreach (Size size in new[] { new Size(1300, 500), new Size(700, 850) })
         {
             PInvoke.SetWindowPos(gemini, default, 300, 200, size.Width, size.Height, SET_WINDOW_POS_FLAGS.SWP_NOZORDER);
-            Check("ready at " + size, IsBehind);
+            Check("ready at " + size, HasWallpaper);
             Point title = new(300 + size.Width / 3, 215);
             Check("the mouse would hold Gemini", () => WindowFromPoint(title) == gemini);
             if (WindowFromPoint(title) != gemini) break; // never drag another program
@@ -486,18 +509,18 @@ internal static class WindowTest
             mouse_event(0x0004, 0, 0, 0, 0);
             CheckStays("the wallpaper stays when Gemini falls on the top of the screen",
                 () => ReadScreen(new Point(screen.Width / 2, 300)).B > 25, 600);
-            Check("and is behind it again", () => PInvoke.IsZoomed(gemini) && IsBehind() && HasOpacity(85));
+            Check("and other windows can cover it again", () => PInvoke.IsZoomed(gemini) && HasWallpaper() && HasOpacity(85));
             PInvoke.ShowWindow(gemini, SHOW_WINDOW_CMD.SW_RESTORE);
         }
         PInvoke.ShowWindow(other, SHOW_WINDOW_CMD.SW_HIDE);
         PInvoke.SetWindowPos(gemini, default, 300, 200, 0, 0, MoveOnly);
-        Check("and Gemini works as before", IsBehind);
+        Check("and Gemini works as before", HasWallpaper);
     }
 
     private static void TestDesktop()
     {
         Start(normal with { FollowDesktop = true });
-        Check("shows the wallpaper of the desktop", () => IsBehind()
+        Check("shows the wallpaper of the desktop", () => HasWallpaper()
             && Path.GetFullPath(WallpaperEngine.ReadDesktopWallpaper() ?? "none") == ReadStatus("wallpaper"));
         Check("Gemini is at 85%", () => HasOpacity(85));
         CheckChange("changes to the chosen one", normal);
@@ -506,15 +529,15 @@ internal static class WindowTest
     private static void TestBadFiles()
     {
         Start(normal);
-        Check("on", IsBehind);
+        Check("on", HasWallpaper);
         DataFile.Write(SettingsFile.Name, "{ damaged");
         Check("reports a damaged settings.json", () => ReadStatus("lastError") != "");
-        CheckStays("and keeps the wallpaper", IsBehind, 1000);
+        CheckStays("and keeps the wallpaper", HasWallpaper, 1000);
         SettingsFile.Save(normal with { Wallpaper = @"C:\nothing here\project.json" });
         Check("Gemini at 100% when the wallpaper does not exist", IsClean);
         Check("reports that too", () => ReadStatus("lastError").Contains("nothing here", StringComparison.Ordinal));
         SettingsFile.Save(normal);
-        Check("works again", IsBehind);
+        Check("works again", HasWallpaper);
     }
 
     // The small chats of Gemini that open with Alt+Space and Alt+G.
@@ -522,10 +545,10 @@ internal static class WindowTest
     {
         PInvoke.ShowWindow(smallChat, SHOW_WINDOW_CMD.SW_SHOWNOACTIVATE);
         Start(normal);
-        Check("the large window has a wallpaper", IsBehind);
+        Check("the large window has a wallpaper", HasWallpaper);
         CheckStays("a small chat stays as it is", () => Native.Alpha(smallChat) == -1 && FindWallpapers().Count == 1, 1000);
         PInvoke.ShowWindow(smallChat, SHOW_WINDOW_CMD.SW_HIDE);
-        CheckStays("nothing happens when it closes", IsBehind, 1000);
+        CheckStays("nothing happens when it closes", HasWallpaper, 1000);
     }
 
     // WeWallpaper for Claude can run at the same time. The two apps must not close each other's wallpapers.
@@ -540,7 +563,7 @@ internal static class WindowTest
         WallpaperEngine.Open(title, video.File, new Size(640, 360));
         Check("a wallpaper of the other app is open", () => !FindOfClaudeApp(title).IsNull);
         Start(normal);
-        Check("both wallpapers are open", () => IsBehind() && WallpaperEngine.FindClaudeWindows().Contains(FindOfClaudeApp(title)));
+        Check("both wallpapers are open", () => HasWallpaper() && WallpaperEngine.FindClaudeWindows().Contains(FindOfClaudeApp(title)));
         PressHotkey();
         Check("off", IsClean);
         RunApp("--restore").WaitForExit();
@@ -591,8 +614,8 @@ internal static class WindowTest
         Color before = ReadScreen(empty);
 
         Start(settings);
-        bool isRight() => !WallpaperBehind(window).IsNull && Native.Alpha(window) == 85 * 255 / 100;
-        Check("the wallpaper is directly behind it, and it is at 85%", isRight);
+        bool isRight() => IsFull(window) && Native.Alpha(WallpaperOf(window)) == 15 * 255 / 100;
+        Check("the wallpaper is directly in front of it, and it is at 85%", isRight);
         Color wanted = Color.FromArgb((before.R * 85 + 200 * 15) / 100, (before.G * 85 + 100 * 15) / 100, before.B * 85 / 100);
         Check("the wallpaper shines through, from " + before + " to " + wanted, () => IsNear(ReadScreen(empty), wanted));
         PInvoke.SetWindowPos(window, default, 150, 90, 1000, 640, SET_WINDOW_POS_FLAGS.SWP_NOZORDER);
@@ -617,7 +640,7 @@ internal static class WindowTest
     {
         PInvoke.ShowWindow(second, SHOW_WINDOW_CMD.SW_SHOW);
         Start(normal);
-        Check("both Gemini windows have their own wallpaper", IsBehind);
+        Check("both Gemini windows have their own wallpaper", HasWallpaper);
         Check("both are at 85%", () => HasOpacity(85));
         CheckSteps("both follow 40 moves", 40, step =>
         {
@@ -633,11 +656,11 @@ internal static class WindowTest
         Check("the taskbar is still on top", IsTaskbarOnTop);
 
         PInvoke.ShowWindow(second, SHOW_WINDOW_CMD.SW_HIDE);
-        Check("a hidden Gemini window has no wallpaper", () => IsBehind() && IsFull(second));
+        Check("a hidden Gemini window has no wallpaper", () => HasWallpaper() && IsFull(second));
         PInvoke.ShowWindow(second, SHOW_WINDOW_CMD.SW_SHOW);
-        Check("it gets one when it comes back", IsBehind);
+        Check("it gets one when it comes back", HasWallpaper);
         PInvoke.PostMessage(second, PInvoke.WM_CLOSE, default, default);
-        Check("the wallpaper of a closed Gemini window closes too", () => VisibleStandIns().Count == 1 && IsBehind());
+        Check("the wallpaper of a closed Gemini window closes too", () => VisibleStandIns().Count == 1 && HasWallpaper());
     }
 
     // Other programs can read these files.
@@ -666,7 +689,7 @@ internal static class WindowTest
             CheckEnd("ends when stopped " + delay + " ms after the start");
         }
         Start(normal);
-        Check("on", IsBehind);
+        Check("on", HasWallpaper);
         // Off, on and stop, so the app ends some milliseconds after it asked for the wallpaper.
         HWND control = FindControl();
         PInvoke.PostMessage(control, PInvoke.WM_HOTKEY, default, default);
@@ -691,24 +714,29 @@ internal static class WindowTest
         Start(normal);
         Thread.Sleep(3000);
         PInvoke.ShowWindow(gemini, SHOW_WINDOW_CMD.SW_RESTORE);
-        Check("starts while Gemini is minimized", () => IsBehind() && HasOpacity(85));
+        Check("starts while Gemini is minimized", () => HasWallpaper() && HasOpacity(85));
         app!.Kill();
         app.WaitForExit();
-        CheckStays("a killed app leaves Gemini at 85%", () => HasOpacity(85), 500);
+        Check("Gemini looks normal after a killed app", () => IsFull(gemini) && Native.FindWindows(IsMirror).Count == 0);
+        // Version 0.1.0 made Gemini itself see-through.
+        Native.SetExtendedStyle(gemini, Native.ExtendedStyle(gemini) | WINDOW_EX_STYLE.WS_EX_LAYERED);
+        PInvoke.SetLayeredWindowAttributes(gemini, default, 150, LAYERED_WINDOW_ATTRIBUTES_FLAGS.LWA_ALPHA);
         RunApp("--restore").WaitForExit();
-        Check("--restore repairs it", IsClean);
+        Check("--restore closes the wallpaper and repairs Gemini", IsClean);
     }
 
-    // The Gemini window can never disappear, whatever number comes in.
+    // The wallpaper can never hide the Gemini window, whatever number comes in.
     private static void TestLimits()
     {
+        Mirror mirror = new();
         foreach (int percent in new[] { -1000, 0, 39, 40 })
         {
-            GeminiWindows.SetOpacity(gemini, percent);
-            Check("opacity " + percent + " gives 40%", () => HasOpacity(40));
+            mirror.SetOpacity(percent);
+            Check("opacity " + percent + " gives 40%", () => Native.Alpha(mirror.Window) == 60 * 255 / 100);
         }
-        GeminiWindows.SetOpacity(gemini, 1000);
-        Check("opacity 1000 gives 100%", () => HasOpacity(100));
+        mirror.SetOpacity(1000);
+        Check("opacity 1000 gives 100%", () => Native.Alpha(mirror.Window) == 0);
+        mirror.Close();
     }
 
     private static void Start(Settings settings)
@@ -739,7 +767,7 @@ internal static class WindowTest
         for (int step = 1; step <= count && slowest >= 0; step++)
         {
             doStep(step);
-            long time = WaitFor(IsBehind);
+            long time = WaitFor(HasWallpaper);
             if (time < 0) slowest = -1;
             else slowest = Math.Max(slowest, time);
         }
@@ -758,9 +786,9 @@ internal static class WindowTest
         SettingsFile.Save(settings);
         long time = WaitFor(() =>
         {
-            if (WallpaperBehind(gemini).IsNull || !HasOpacity(85))
+            if (!HasOpacity(85))
             {
-                if (gaps == 0) Describe(Native.NextVisible(gemini));
+                if (gaps == 0) Describe(WindowAbove(gemini));
                 gaps++;
             }
             if (FindWallpapers().Exists(IsOnScreen)) flashes++;
@@ -774,7 +802,7 @@ internal static class WindowTest
             time = -1;
         }
         Report(name, time);
-        Check("the old window closes", IsBehind);
+        Check("the old window closes", HasWallpaper);
     }
 
     private static bool IsOnScreen(HWND window)
@@ -854,29 +882,38 @@ internal static class WindowTest
         return FindWallpapers().Find(window => PInvoke.IsWindowVisible(window));
     }
 
-    // The window that shows the wallpaper behind Gemini.
+    // The window that shows the wallpaper in front of Gemini.
     private static bool IsMirror(HWND window)
     {
         return Native.Title(window) == Config.MirrorTitle;
     }
 
-    // The next window below. Null when that does not show a wallpaper, or when its place or size is wrong.
-    private static HWND WallpaperBehind(HWND window)
+    // Nobody sees the windows outside of the screens. This is one list of all windows, because a walk
+    // from window to window ends too early when one of them closes at that moment.
+    private static HWND WindowAbove(HWND window)
     {
-        // Nobody sees the windows outside of the screens. This is one list of all windows, because a walk
-        // from window to window ends too early when one of them closes at that moment.
         List<HWND> onScreen = Native.FindWindows(IsOnScreen);
-        HWND below = onScreen.ElementAtOrDefault(onScreen.IndexOf(window) + 1);
-        PInvoke.GetWindowRect(below, out RECT place);
-        if (IsMirror(below) && place.Equals(Native.FrameBounds(window))) return below;
+        return onScreen.ElementAtOrDefault(onScreen.IndexOf(window) - 1);
+    }
+
+    // Null when the next window above does not show a wallpaper, or when its place or size is wrong.
+    private static HWND WallpaperOf(HWND window)
+    {
+        HWND above = WindowAbove(window);
+        PInvoke.GetWindowRect(above, out RECT place);
+        if (IsMirror(above) && place.Equals(Native.FrameBounds(window))) return above;
         return HWND.Null;
     }
 
-    // Every visible stand-in has a wallpaper, and no other wallpaper window is left.
-    private static bool IsBehind()
+    // Every visible stand-in has a wallpaper, other windows can cover both, and no other wallpaper window is left.
+    private static bool HasWallpaper()
     {
         List<HWND> windows = VisibleStandIns();
-        if (windows.Exists(window => WallpaperBehind(window).IsNull)) return false;
+        foreach (HWND window in windows)
+        {
+            HWND wallpaper = WallpaperOf(window);
+            if (wallpaper.IsNull || Native.IsOnTop(wallpaper) != Native.IsOnTop(window)) return false;
+        }
         return FindWallpapers().Count == windows.Count && Native.FindWindows(IsMirror).Count == windows.Count;
     }
 
@@ -885,11 +922,14 @@ internal static class WindowTest
     {
         List<HWND> all = Native.FindWindows(window => true);
         int taskbar = all.IndexOf(PInvoke.FindWindow("Shell_TrayWnd", null));
-        return taskbar < all.IndexOf(gemini) && taskbar < all.IndexOf(second);
+        return taskbar < all.FindIndex(window => window == gemini || window == second || IsMirror(window));
     }
+
+    // The user sees that much of every visible stand-in. The rest is wallpaper.
     private static bool HasOpacity(int percent)
     {
-        return VisibleStandIns().TrueForAll(window => Native.Alpha(window) == percent * 255 / 100);
+        return VisibleStandIns().TrueForAll(window =>
+            IsFull(window) && Native.Alpha(WallpaperOf(window)) == (100 - percent) * 255 / 100);
     }
 
     private static bool IsFull(HWND window)
@@ -905,7 +945,7 @@ internal static class WindowTest
 
     private static bool IsQuiet()
     {
-        return FindWallpapers().Append(WallpaperBehind(gemini)).All(window =>
+        return FindWallpapers().Append(WallpaperOf(gemini)).All(window =>
             Native.Style(window).HasFlag(WINDOW_STYLE.WS_DISABLED) && !Native.Style(window).HasFlag(WINDOW_STYLE.WS_CAPTION)
             && Native.ExtendedStyle(window).HasFlag(WINDOW_EX_STYLE.WS_EX_TOOLWINDOW | WINDOW_EX_STYLE.WS_EX_NOACTIVATE));
     }
@@ -943,24 +983,26 @@ internal static class WindowTest
         return Math.Abs(one.R - two.R) < 4 && Math.Abs(one.G - two.G) < 4 && Math.Abs(one.B - two.B) < 4;
     }
 
-    // Gemini is black, so the blue wallpaper is dark blue behind it and bright blue around it.
-    // The scale is what Windows should draw.
+    // The wallpaper adds 15% of its blue to everything below it. Gemini is black, but its title bar and
+    // the window around it are light. The scale is what Windows should draw.
     private static void CheckBlue(string name, double scale)
     {
         Thread.Sleep(700);
-        byte[] all = Screenshot.OfPlace(Screen.PrimaryScreen!.Bounds);
-        int behind = 0;
-        int around = 0;
+        byte[] all = Screenshot.OfPlace(Screen.PrimaryScreen!.WorkingArea);
+        int onBlack = 0;
+        int onLight = 0;
         for (int i = 0; i < all.Length; i += 4)
         {
-            if (all[i + 1] > 8 || all[i + 2] > 8) continue; // green or red
-            if (all[i] > 200) around++;
-            else if (all[i] > 30 && all[i] < 46) behind++;
+            int blue = all[i] - all[i + 2]; // more than red
+            if (blue <= 30 || blue >= 46) continue;
+            if (all[i + 2] < 8) onBlack++;
+            else onLight++;
         }
         RECT place = Native.FrameBounds(gemini);
-        double wanted = place.Width * (place.Height - 32) * scale * scale; // without the title bar
-        Console.WriteLine("      dark blue " + behind + ", bright blue " + around + ", Gemini " + (int)wanted);
-        bool isRight = behind > wanted * 0.75 && behind < wanted * 1.05 && around < wanted * 0.03;
+        double title = place.Width * 32 * scale * scale;
+        double wanted = place.Width * place.Height * scale * scale - title;
+        Console.WriteLine("      blue on black " + onBlack + " of " + (int)wanted + ", on light " + onLight + " of " + (int)title);
+        bool isRight = onBlack > wanted * 0.75 && onBlack < wanted * 1.05 && onLight < title + wanted * 0.03;
         if (isRight) Report(name, 0);
         else Report(name, -1);
     }

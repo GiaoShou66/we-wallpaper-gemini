@@ -1,5 +1,5 @@
-// Keeps one wallpaper directly behind one Gemini window. It plays in a window outside of all screens,
-// and Mirror.cs shows that window behind Gemini.
+// Keeps one wallpaper on one Gemini window. It plays in a window outside of all screens,
+// and Mirror.cs shows that window see-through in front of Gemini.
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -34,7 +34,8 @@ internal sealed class Backdrop
     private HWND old; // the window of the wallpaper before this one
     private bool isDrawn; // a new window is black for some moments
     private readonly Mirror mirror = new(); // the window that the user sees
-    private readonly DispatcherTimer everyPicture = new(); // runs only while the scale changes
+    // Runs only while the scale changes. With the low priority that a timer has by default it misses pictures.
+    private readonly DispatcherTimer everyPicture = new(DispatcherPriority.Normal);
     private double scale = 1; // how large Windows draws Gemini
     private double oldScale = 1;
     private double newScale = 1;
@@ -79,7 +80,7 @@ internal sealed class Backdrop
         }
     }
 
-    // The user let go of Gemini, but Windows still takes away what it showed behind it.
+    // The user let go of Gemini, and now Windows puts it in front of all normal windows once more.
     private bool IsSettling => Grip == null && Stopwatch.GetElapsedTime(released) < settling;
 
     // The old wallpaper stays until the new one can be seen.
@@ -95,7 +96,6 @@ internal sealed class Backdrop
 
     public void Close()
     {
-        GeminiWindows.SetOpacity(Gemini, 100);
         SetAnimation(true);
         mirror.Close();
         CloseWindow(Window);
@@ -128,7 +128,6 @@ internal sealed class Backdrop
     public void Lose()
     {
         if (!IsOver) Log.Write("The wallpaper window closed, but not because of this app.");
-        GeminiWindows.SetOpacity(Gemini, 100);
         SetAnimation(true);
         mirror.Hide();
         Window = HWND.Null;
@@ -156,7 +155,7 @@ internal sealed class Backdrop
 
     // Runs after every event of the Gemini window, so it changes only what is wrong.
     // It does not wait for Wallpaper Engine, so the app keeps working when Wallpaper Engine hangs.
-    // False when another window was between Gemini and its wallpaper.
+    // False when the wallpaper was not directly in front of Gemini.
     public bool Sync()
     {
         if (Window.IsNull || IsOver) return true;
@@ -170,23 +169,22 @@ internal sealed class Backdrop
         PlaceWindow();
         UpdateScale();
         if (scale != newScale || IsSettling) everyPicture.Start();
-        bool isReady = isDrawn && PInvoke.IsWindowVisible(Window);
-        if (isReady) ChooseSide();
-        bool isNext = IsNext();
         RECT gemini = Native.FrameBounds(Gemini);
         // Not while it is small, because a drop there gives Gemini a new size before its drag ends.
         if (Grip != null && scale == 1) held = Grip.Find(gemini, Cursor.Position);
         RECT place = Shrink.Place(gemini, held, scale);
-        if (!isNext || !IsAt(mirror.Window, place)) mirror.Place(Gemini, place, isNext);
+        if (!IsAt(mirror.Window, place)) mirror.Move(place);
         SetCorners(scale == 1 && Native.HasRoundCorners(Gemini));
-        // Until then Gemini stays at 100%, or keeps the wallpaper before this one.
-        if (!isReady) return isNext;
+        mirror.SetOpacity(Opacity);
+        bool isOnTop = Grip != null || IsSettling; // so Windows cannot put Gemini in front of its wallpaper then
+        bool isInFront = IsInFront(isOnTop);
+        if (!isInFront) mirror.PutInFront(Gemini, isOnTop);
+        // Until then Gemini has no wallpaper, or keeps the one before this.
+        if (!isDrawn || !PInvoke.IsWindowVisible(Window)) return isInFront;
         mirror.Show(Window);
         SetAnimation(false);
-        if (mirror.IsInFront) GeminiWindows.SetOpacity(Gemini, 100);
-        else GeminiWindows.SetOpacity(Gemini, Opacity);
         CloseOld();
-        return isNext;
+        return isInFront;
     }
 
     // Puts every Gemini window back to normal and closes every wallpaper window, also those of a killed app.
@@ -194,7 +192,7 @@ internal sealed class Backdrop
     {
         foreach (HWND window in GeminiWindows.Find())
         {
-            GeminiWindows.SetOpacity(window, 100);
+            GeminiWindows.MakeSolid(window);
             Native.Animate(window, true);
         }
         foreach (HWND window in WallpaperEngine.FindWindows()) CloseWindow(window);
@@ -285,7 +283,6 @@ internal sealed class Backdrop
     private void UpdateScale()
     {
         HWND below = Native.NextVisible(Gemini);
-        while (Native.ProcessId(below) == Environment.ProcessId) below = Native.NextVisible(below); // the wallpaper
         double wanted = 1;
         if (Grip != null && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) && Native.ClassName(below) == Config.SnapBarClass)
         {
@@ -302,7 +299,7 @@ internal sealed class Backdrop
     }
 
     // Windows needs 0.3 seconds to make a window as large as the screen or a side of it. It shows an old picture of Gemini
-    // meanwhile, larger or smaller than the wallpaper and maybe solid. Without that animation both are there at once.
+    // meanwhile, larger or smaller than the wallpaper. Without that animation both are there at once.
     private void SetAnimation(bool wanted)
     {
         if (isAnimated == wanted) return;
@@ -310,25 +307,12 @@ internal sealed class Backdrop
         Native.Animate(Gemini, wanted);
     }
 
-    // While the user drags Gemini, Windows draws its own things directly behind it: the bar at the top of the screen
-    // and a preview made of glass. So the wallpaper goes in front of Gemini then, as see-through as Gemini was solid.
-    // That gives the same colors.
-    private void ChooseSide()
+    // Can the user see the wallpaper, and is nothing between it and Gemini?
+    private bool IsInFront(bool isOnTop)
     {
-        int wanted = 100;
-        if (Grip != null || IsSettling || scale != 1) wanted -= Math.Max(Opacity, Config.LowestOpacity);
-        if (wanted == mirror.Opacity) return;
-        PInvoke.DwmFlush(); // so the changes of both windows come with the same picture on the screen
-        // Before the wallpaper goes behind it, so the user never sees Gemini without the wallpaper.
-        if (wanted == 100) GeminiWindows.SetOpacity(Gemini, Opacity);
-        mirror.Opacity = wanted;
-    }
-
-    // Is nothing between Gemini and the wallpaper?
-    private bool IsNext()
-    {
-        if (mirror.IsInFront) return Native.NextVisible(mirror.Window) == Gemini;
-        return Native.NextVisible(Gemini) == mirror.Window;
+        if (!PInvoke.IsWindowVisible(mirror.Window)) return false;
+        if (Native.IsOnTop(mirror.Window) != (isOnTop || Native.IsOnTop(Gemini))) return false;
+        return Native.NextVisible(mirror.Window) == Gemini;
     }
 
     private static bool IsAt(HWND window, RECT place)

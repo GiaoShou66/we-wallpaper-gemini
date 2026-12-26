@@ -4,7 +4,7 @@
 
 在 Windows 11 上，讓動態桌布在 Gemini app 後面播放。[English](README.md)
 
-WeWallpaper for Gemini 會把 Wallpaper Engine 的桌布（場景、影片或網頁）或你自己的圖片放在 Gemini 視窗正後方，並讓這個視窗變成半透明。它不會改動 Gemini 或 Wallpaper Engine 的任何檔案或程式碼。
+WeWallpaper for Gemini 讓 Wallpaper Engine 的桌布（場景、影片或網頁）或你自己的圖片，看起來就在 Gemini 視窗後面播放。其實桌布是半透明地蓋在視窗前面，滑鼠點擊會直接穿過去。它不會改動 Gemini 或 Wallpaper Engine 的任何檔案或程式碼。
 
 ![後面有桌布的示範視窗](docs/behind.png)
 
@@ -45,7 +45,7 @@ gh attestation verify .\WeWallpaperGemini-Setup-<版本>.exe --repo GiaoShou66/w
 - **設定：** 不透明度 40 到 100%、聲音、跟隨桌面、快速鍵、開機時自動啟動。
 - **狀態：** 哪些程式在執行、最近的錯誤。畫面不對勁時，按這裡的「重設 Gemini 視窗」。
 - **Ctrl+Alt+G** 開關桌布。
-- 關掉視窗後，app 還在系統匣。在系統匣選單選「結束」才會停止，並讓 Gemini 回到 100%。
+- 關掉視窗後，app 還在系統匣。在系統匣選單選「結束」才會停止，Gemini 就會變回原樣。
 
 如果 Gemini 最大化時桌布不動了：在 Wallpaper Engine 開啟「設定 > 效能」，把「其他應用程式視窗最大化顯示時」改成「保持執行」。
 
@@ -55,13 +55,13 @@ gh attestation verify .\WeWallpaperGemini-Setup-<版本>.exe --repo GiaoShou66/w
 
 ## 解除安裝
 
-Windows 設定 > 應用程式 > 已安裝的應用程式 > WeWallpaper for Gemini > 解除安裝。它會讓 Gemini 回到 100%、停止 app 並移除開機啟動項目，也會問你要不要一起刪除設定。
+Windows 設定 > 應用程式 > 已安裝的應用程式 > WeWallpaper for Gemini > 解除安裝。它會停止 app、拿掉桌布並移除開機啟動項目，也會問你要不要一起刪除設定。
 
-如果 app 被強制關閉後 Gemini 還是半透明，再啟動一次 app 就好，它啟動時會修復視窗。
+app 被強制關閉時，Gemini 會馬上變回原樣，但桌布可能還在看不到的地方播放。再啟動一次 app，它就會清理好。0.1.0 版留下的半透明 Gemini 視窗，也會這樣修好。
 
 ## 限制
 
-- Windows 會讓整個 Gemini 視窗變淡，所以文字也會變淡。調高不透明度會比較清楚，深色主題也有幫助：在 Gemini 打開 Settings > Theme，選 Dark。
+- 桌布蓋住整個 Gemini 視窗，所以文字也會變淡。調高不透明度會比較清楚，深色主題也有幫助：在 Gemini 打開 Settings > Theme，選 Dark。
 - 用 Alt+Space 和 Alt+G 開啟的小聊天視窗沒有桌布。
 - 有桌布時，Gemini 最大化、最小化和打開都沒有 Windows 的動畫。那段動畫播的是視窗的舊畫面，會和桌布對不上。
 - Wallpaper Engine 要在執行中，才能顯示它的桌布。不支援「應用程式」類型的桌布。
@@ -70,7 +70,7 @@ Windows 設定 > 應用程式 > 已安裝的應用程式 > WeWallpaper for Gemin
 
 ## 它會動到什麼
 
-- **Gemini：** 只用一般的 Windows 功能，改視窗的不透明度，並關掉 Windows 替它播的動畫。不注入程式碼、不改檔案、不開除錯連接埠，也不讀你的對話。
+- **Gemini：** 只用一般的 Windows 功能，關掉 Windows 替它的視窗播的動畫。不注入程式碼、不改檔案、不開除錯連接埠，也不讀你的對話。
 - **檔案：** 設定、狀態、紀錄和小預覽圖，都在 `%USERPROFILE%\.we-wallpaper-gemini`。
 - **網路：** 完全不連線，也沒有遙測。
 

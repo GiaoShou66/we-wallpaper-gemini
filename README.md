@@ -4,7 +4,7 @@
 
 Live wallpapers behind the Gemini app on Windows 11. [繁體中文](README.zh-TW.md)
 
-WeWallpaper for Gemini keeps a Wallpaper Engine wallpaper (scene, video or web) or your own picture directly behind the Gemini window, and makes that window partly see-through. It does not change any file or code of Gemini or Wallpaper Engine.
+WeWallpaper for Gemini makes it look as if a Wallpaper Engine wallpaper (scene, video or web) or your own picture plays behind the Gemini window. In fact the wallpaper lies see-through in front of that window and lets every click through. The app does not change any file or code of Gemini or Wallpaper Engine.
 
 ![A demo window with a wallpaper behind it](docs/behind.png)
 
@@ -45,7 +45,7 @@ Smart App Control can block the app completely. Then please wait for a signed ve
 - **Settings:** opacity from 40 to 100%, sound, follow my desktop, hotkey, start with Windows.
 - **Status:** what runs, the last error, and "Reset Gemini window" when something looks wrong.
 - **Ctrl+Alt+G** turns the wallpaper on or off.
-- Closing the window keeps the app in the tray. Exit in the tray menu stops it and sets Gemini back to 100%.
+- Closing the window keeps the app in the tray. Exit in the tray menu stops it, and Gemini looks normal again.
 
 If the wallpaper freezes when Gemini is maximized: in Wallpaper Engine, open Settings > Performance and set "Other application maximized" to "Keep running".
 
@@ -55,13 +55,13 @@ Download and start the new installer. It closes the running app, replaces it and
 
 ## Uninstall
 
-Windows Settings > Apps > Installed apps > WeWallpaper for Gemini > Uninstall. This sets Gemini back to 100%, stops the app and removes its startup entry. It asks if it should delete your settings too.
+Windows Settings > Apps > Installed apps > WeWallpaper for Gemini > Uninstall. This stops the app, takes the wallpaper away and removes the startup entry. It asks if it should delete your settings too.
 
-If Gemini stays see-through after the app was killed, start the app again. It repairs the window when it starts.
+When the app was killed, Gemini looks normal at once, but the wallpaper can play on out of sight. Start the app again, and it cleans up. This also repairs a Gemini window that version 0.1.0 left see-through.
 
 ## Limits
 
-- Windows fades the whole Gemini window, so the text fades too. A higher opacity helps, and so does the dark theme: in Gemini, open Settings > Theme and select Dark.
+- The wallpaper covers the whole Gemini window, so the text fades too. A higher opacity helps, and so does the dark theme: in Gemini, open Settings > Theme and select Dark.
 - The small chats that open with Alt+Space and Alt+G have no wallpaper.
 - While the wallpaper is on, Gemini maximizes, minimizes and opens without the animation of Windows. That animation shows an old picture of the window, and the wallpaper would not fit it.
 - Wallpaper Engine must be running to show its wallpapers. Application wallpapers do not work.
@@ -70,7 +70,7 @@ If Gemini stays see-through after the app was killed, start the app again. It re
 
 ## What it touches
 
-- **Gemini:** only the opacity of its window and the animation that Windows shows for it, with normal Windows functions. No injected code, no changed files, no debugging port. It does not read your chats.
+- **Gemini:** only the animation that Windows shows for its window, with a normal Windows function. No injected code, no changed files, no debugging port. It does not read your chats.
 - **Files:** settings, status, log and small previews in `%USERPROFILE%\.we-wallpaper-gemini`.
 - **Network:** nothing. No telemetry.
 

@@ -7,25 +7,26 @@ using Microsoft.Win32;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.Accessibility;
+using Windows.Win32.UI.WindowsAndMessaging;
 using WeWallpaperGemini.Core;
 
 namespace WeWallpaperGemini;
 
 internal sealed class Engine
 {
-    private static readonly TimeSpan shortestWait = TimeSpan.FromMilliseconds(50);
-    private static readonly TimeSpan longestWait = TimeSpan.FromSeconds(5);
+    private const int MostCorrections = 20; // of the order in one second
 
     private readonly WINEVENTPROC onEvent; // kept here, so it is not collected while Windows calls it
     private readonly List<Backdrop> backdrops = new();
     private readonly Dictionary<uint, HWINEVENTHOOK> moveHooks = new(); // one for each Gemini program
     // Once more after the last event, because Gemini and Wallpaper Engine can change their windows a little later.
     private readonly DispatcherTimer lateCheck = new() { Interval = TimeSpan.FromMilliseconds(500) };
-    private readonly DispatcherTimer orderCheck = new() { Interval = shortestWait };
+    private readonly DispatcherTimer orderCheck = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer missingCheck = new() { Interval = TimeSpan.FromSeconds(5) };
     private Wallpaper? wallpaper; // null while it is turned off
     private int opacity = 100;
     private bool sound;
+    private int corrections; // since orderCheck started
     private string lastProblem = "";
 
     public Engine()
@@ -36,7 +37,7 @@ internal sealed class Engine
         Listen(PInvoke.EVENT_OBJECT_DESTROY, PInvoke.EVENT_OBJECT_REORDER, 0); // also show and hide
         Listen(PInvoke.EVENT_OBJECT_CLOAKED, PInvoke.EVENT_OBJECT_UNCLOAKED, 0);
         lateCheck.Tick += (sender, tick) => { lateCheck.Stop(); Sync(); };
-        orderCheck.Tick += (sender, tick) => CheckOrder();
+        orderCheck.Tick += (sender, tick) => { orderCheck.Stop(); corrections = 0; CheckOrder(); };
         missingCheck.Tick += (sender, tick) => CheckMissing();
         SystemEvents.DisplaySettingsChanged += (sender, change) => RunSafely(SyncTwice);
         SystemEvents.SessionEnding += (sender, end) => Backdrop.RemoveAll();
@@ -54,7 +55,7 @@ internal sealed class Engine
         Refresh();
     }
 
-    // For the Status page: every visible Gemini window and what is behind it.
+    // For the Status page: every visible Gemini window and its wallpaper.
     public List<StatusLine> Describe()
     {
         List<StatusLine> lines = new();
@@ -127,7 +128,7 @@ internal sealed class Engine
         if (backdrops.Exists(one => one.IsMissing)) missingCheck.Start();
     }
 
-    // False when another window was between a Gemini window and its wallpaper.
+    // False when a wallpaper was not directly in front of its Gemini window.
     private bool Sync()
     {
         bool isRight = true;
@@ -138,13 +139,14 @@ internal sealed class Engine
         return isRight;
     }
 
-    // Every correction changes the order again. When Windows refuses it, or another program wants the same place,
-    // the next try waits twice as long, so this cannot run without end.
+    // Runs at once after every change, or the user sees Gemini without its wallpaper. Every correction changes the order
+    // again. When another program wants the same place, that could go on without end, so there is a limit.
     private void CheckOrder()
     {
-        orderCheck.Stop();
-        if (Sync()) orderCheck.Interval = shortestWait;
-        else if (orderCheck.Interval < longestWait) orderCheck.Interval *= 2;
+        if (corrections >= MostCorrections) return; // the timer checks it again
+        if (Sync()) return;
+        corrections++;
+        orderCheck.Start();
     }
 
     private void SyncTwice()
@@ -191,10 +193,10 @@ internal sealed class Engine
     {
         if (change == PInvoke.EVENT_OBJECT_REORDER)
         {
-            // The desktop holds all windows, so one of them went up or down, maybe between Gemini and its wallpaper.
+            // The desktop holds all windows, so one of them went up or down, maybe Gemini in front of its wallpaper.
             if (window != PInvoke.GetDesktopWindow()) return;
             if (backdrops.Exists(one => one.Grip != null)) RunSafely(() => Sync()); // Gemini can be small now
-            else orderCheck.Start();
+            else RunSafely(CheckOrder);
             return;
         }
         if (objectId != 0 || childId != 0) return; // not the window itself, but the caret or a control in it
@@ -224,7 +226,7 @@ internal sealed class Engine
         else if (change == PInvoke.EVENT_OBJECT_SHOW)
         {
             if (GeminiWindows.IsGemini(window)) Refresh();
-            else orderCheck.Start(); // a new window can open between Gemini and its wallpaper
+            else if (!Native.Style(window).HasFlag(WINDOW_STYLE.WS_CHILD)) CheckOrder(); // it can be between Gemini and its wallpaper
         }
         else if (change == PInvoke.EVENT_OBJECT_DESTROY)
         {

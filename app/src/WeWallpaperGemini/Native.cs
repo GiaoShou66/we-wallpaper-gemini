@@ -111,6 +111,11 @@ internal static class Native
         return window;
     }
 
+    public static bool IsOnTop(HWND window)
+    {
+        return ExtendedStyle(window).HasFlag(WINDOW_EX_STYLE.WS_EX_TOPMOST);
+    }
+
     // The first window above that is always on top.
     public static HWND LastOnTop(HWND window)
     {
@@ -118,7 +123,7 @@ internal static class Native
         {
             window = PInvoke.GetWindow(window, GET_WINDOW_CMD.GW_HWNDPREV);
         }
-        while (!window.IsNull && !ExtendedStyle(window).HasFlag(WINDOW_EX_STYLE.WS_EX_TOPMOST));
+        while (!window.IsNull && !IsOnTop(window));
         return window;
     }
 
