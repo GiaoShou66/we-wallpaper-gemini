@@ -1,0 +1,9 @@
+<!-- Takes the place of Wallpaper Engine in the window test on GitHub. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- The app looks for a program with this name. -->
+    <AssemblyName>wallpaper64</AssemblyName>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+</Project>

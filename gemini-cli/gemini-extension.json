@@ -1,0 +1,11 @@
+{
+  "name": "we-wallpaper-gemini",
+  "version": "0.1.0",
+  "description": "Changes the live wallpaper behind the Gemini app on Windows with /wallpaper: next, by name, opacity, on and off. Unofficial.",
+  "mcpServers": {
+    "app": {
+      "command": "node",
+      "args": ["${extensionPath}${/}server${/}index.js"]
+    }
+  }
+}

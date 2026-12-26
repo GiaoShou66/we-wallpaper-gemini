@@ -1,0 +1,8 @@
+description = "Change the wallpaper behind the Gemini app: on, off, next, set <name>, opacity <40-100>"
+prompt = """
+The user typed: /wallpaper {{args}}
+
+Use these tools: turn_on, turn_off, next_wallpaper, set_wallpaper or set_opacity.
+Without a word after /wallpaper, use list_wallpapers. Then say what is on now and what the user can add: on, off, next, set <name>, opacity <40-100>.
+Answer in one short sentence, in the user's language.
+"""

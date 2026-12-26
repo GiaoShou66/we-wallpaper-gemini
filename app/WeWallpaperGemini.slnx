@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/WeWallpaperGemini.Core/WeWallpaperGemini.Core.csproj" />
+  <Project Path="src/WeWallpaperGemini/WeWallpaperGemini.csproj" />
+  <Project Path="tests/WeWallpaperGemini.Tests/WeWallpaperGemini.Tests.csproj" />
+  <Project Path="tests/WindowTest/WindowTest.csproj" />
+  <Project Path="tests/FakeEngine/FakeEngine.csproj" />
+</Solution>

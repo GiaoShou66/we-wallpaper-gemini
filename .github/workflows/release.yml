@@ -1,0 +1,58 @@
+# Publishes a GitHub Release for a tag such as v0.1.0:
+# git tag v0.1.0 && git push origin v0.1.0
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # for the release
+      id-token: write # this and the next one for the attestation
+      attestations: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # tests/plugin.test.js checks that the app and the plugin have the same version.
+      - name: Compare the versions
+        run: |
+          version="$(jq -r .version plugin/plugin.json)"
+          echo "Tag $TAG, version $version"
+          if [ "$TAG" != "v$version" ]; then
+            echo "The tag and the version must be the same."
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          merge-multiple: true
+          path: files
+      - name: Prove that this workflow built the files
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: files/*
+
+      - name: Publish the release
+        run: |
+          cd files
+          setup="WeWallpaperGemini-Setup-$VERSION.exe"
+          sha256sum "$setup" > "$setup.sha256"
+          awk -v version="$VERSION" '$1 == "##" { found = ($2 == version); next } found' ../CHANGELOG.md > ../notes.md
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "WeWallpaper for Gemini $VERSION" \
+            --notes-file ../notes.md "$setup" "$setup.sha256" win32.we-wallpaper-gemini.zip

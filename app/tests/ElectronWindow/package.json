@@ -1,0 +1,9 @@
+{
+  "name": "electron-window",
+  "description": "A real Electron window for the window test. Gemini 1.29.3 is made with the same version of Electron.",
+  "private": true,
+  "main": "main.js",
+  "devDependencies": {
+    "electron": "45.7.0"
+  }
+}
