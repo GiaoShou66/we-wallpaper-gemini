@@ -39,7 +39,7 @@ public static class Config
     public const string GitHubPage = "https://github.com/GiaoShou66/we-wallpaper-gemini";
     public const string ReleasesPage = GitHubPage + "/releases/latest";
 
-    // Directly in the user's folder, so the plugin finds it easily.
+    // Directly in the user's folder, so it is easy to find.
     // Only the tests use another folder.
     public static string DataFolder { get; set; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".we-wallpaper-gemini");

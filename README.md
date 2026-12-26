@@ -39,26 +39,6 @@ If the check passes, "More info" and "Run anyway" start the installer. If it fai
 
 Smart App Control can block the app completely. Then please wait for a signed version, and leave Smart App Control and Defender on.
 
-## The plugin
-
-The app works without it. The plugin adds the command `/wallpaper` to Antigravity, the Antigravity CLI (`agy`) and Gemini CLI. It needs [Node.js](https://nodejs.org) 20 or newer.
-
-For Antigravity and `agy`:
-
-```powershell
-agy plugin install https://github.com/GiaoShou66/we-wallpaper-gemini/tree/main/plugin
-```
-
-For Gemini CLI:
-
-```powershell
-gemini extensions install https://github.com/GiaoShou66/we-wallpaper-gemini
-```
-
-Then start a new session and type `/wallpaper next`, or just say "next wallpaper behind Gemini". [All commands](plugin/README.md#use)
-
-Google does not let other people make plugins for the Gemini app itself yet. There, use the hotkey or the tray icon.
-
 ## Use
 
 - **Library:** click a wallpaper, then Apply. "Add a picture…" adds your own pictures.
@@ -71,13 +51,11 @@ If the wallpaper freezes when Gemini is maximized: in Wallpaper Engine, open Set
 
 ## Update
 
-- **App:** download and start the new installer. It closes the running app, replaces it and starts it again. Your settings stay. The app never goes online, so "Check for updates" only opens the Releases page in your browser.
-- **Plugin:** run the `agy plugin install` command again. For Gemini CLI: `gemini extensions update we-wallpaper-gemini`
+Download and start the new installer. It closes the running app, replaces it and starts it again. Your settings stay. The app never goes online, so "Check for updates" only opens the Releases page in your browser.
 
 ## Uninstall
 
-- **App:** Windows Settings > Apps > Installed apps > WeWallpaper for Gemini > Uninstall. This sets Gemini back to 100%, stops the app and removes its startup entry. It asks if it should delete your settings too.
-- **Plugin:** `agy plugin uninstall we-wallpaper-gemini` or `gemini extensions uninstall we-wallpaper-gemini`
+Windows Settings > Apps > Installed apps > WeWallpaper for Gemini > Uninstall. This sets Gemini back to 100%, stops the app and removes its startup entry. It asks if it should delete your settings too.
 
 If Gemini stays see-through after the app was killed, start the app again. It repairs the window when it starts.
 
@@ -94,17 +72,14 @@ If Gemini stays see-through after the app was killed, start the app again. It re
 - **Gemini:** only the opacity of its window, with a normal Windows function. No injected code, no changed files, no debugging port. It does not read your chats.
 - **Files:** settings, status, log and small previews in `%USERPROFILE%\.we-wallpaper-gemini`.
 - **Network:** nothing. No telemetry.
-- **What the agent sees:** when you use the plugin, the names of your wallpapers become part of the chat. File paths do not.
 
 ## Build it yourself
 
-You need the .NET 10 SDK, Node.js and [Inno Setup 6](https://jrsoftware.org/isinfo.php).
+You need the .NET 10 SDK and [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 
 ```powershell
 dotnet build app/WeWallpaperGemini.slnx -c Release
 dotnet run --project app/tests/WeWallpaperGemini.Tests -c Release
-node --test tests/plugin.test.js
-agy plugin validate --strict plugin
 ```
 
 - `app/installer/WeWallpaperGemini.iss` shows how to make the installer.

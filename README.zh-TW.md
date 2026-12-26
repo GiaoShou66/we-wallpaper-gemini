@@ -39,26 +39,6 @@ gh attestation verify .\WeWallpaperGemini-Setup-<版本>.exe --repo GiaoShou66/w
 
 智慧型應用程式控制可能會完全擋下這個 app。這時請等有簽章的版本，並讓智慧型應用程式控制和 Defender 保持開啟。
 
-## Plugin
-
-沒有 plugin，app 也能用。plugin 會在 Antigravity、Antigravity CLI（`agy`）和 Gemini CLI 加上 `/wallpaper` 指令。它需要 [Node.js](https://nodejs.org) 20 以上的版本。
-
-Antigravity 和 `agy`：
-
-```powershell
-agy plugin install https://github.com/GiaoShou66/we-wallpaper-gemini/tree/main/plugin
-```
-
-Gemini CLI：
-
-```powershell
-gemini extensions install https://github.com/GiaoShou66/we-wallpaper-gemini
-```
-
-然後開一個新的 session，輸入 `/wallpaper next`，或直接說「換下一張 Gemini 桌布」。所有指令都寫在 [plugin 的 README](plugin/README.md#use)（英文）。
-
-Google 還沒有開放其他人為 Gemini app 本身做 plugin。在 Gemini app 裡，請用快速鍵或系統匣圖示。
-
 ## 使用
 
 - **桌布庫：** 點一張桌布，再按「套用」。「加入圖片…」可以加入自己的圖片。
@@ -71,13 +51,11 @@ Google 還沒有開放其他人為 Gemini app 本身做 plugin。在 Gemini app 
 
 ## 更新
 
-- **app：** 下載新的安裝程式並執行。它會關掉執行中的 app、換成新版再重新啟動，你的設定會保留。app 不會連上網路，「檢查更新」只會用瀏覽器開啟 Releases 頁面。
-- **plugin：** 再執行一次 `agy plugin install` 指令。Gemini CLI 請用 `gemini extensions update we-wallpaper-gemini`
+下載新的安裝程式並執行。它會關掉執行中的 app、換成新版再重新啟動，你的設定會保留。app 不會連上網路，「檢查更新」只會用瀏覽器開啟 Releases 頁面。
 
 ## 解除安裝
 
-- **app：** Windows 設定 > 應用程式 > 已安裝的應用程式 > WeWallpaper for Gemini > 解除安裝。它會讓 Gemini 回到 100%、停止 app 並移除開機啟動項目，也會問你要不要一起刪除設定。
-- **plugin：** `agy plugin uninstall we-wallpaper-gemini` 或 `gemini extensions uninstall we-wallpaper-gemini`
+Windows 設定 > 應用程式 > 已安裝的應用程式 > WeWallpaper for Gemini > 解除安裝。它會讓 Gemini 回到 100%、停止 app 並移除開機啟動項目，也會問你要不要一起刪除設定。
 
 如果 app 被強制關閉後 Gemini 還是半透明，再啟動一次 app 就好，它啟動時會修復視窗。
 
@@ -94,7 +72,6 @@ Google 還沒有開放其他人為 Gemini app 本身做 plugin。在 Gemini app 
 - **Gemini：** 只用一般的 Windows 功能改視窗的不透明度。不注入程式碼、不改檔案、不開除錯連接埠，也不讀你的對話。
 - **檔案：** 設定、狀態、紀錄和小預覽圖，都在 `%USERPROFILE%\.we-wallpaper-gemini`。
 - **網路：** 完全不連線，也沒有遙測。
-- **agent 看得到什麼：** 使用 plugin 時，桌布的名稱會成為對話的一部分，檔案路徑不會。
 
 ## 自己建置
 

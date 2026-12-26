@@ -378,7 +378,7 @@ internal static class WindowTest
         Check("Gemini at 100% at sign-out, the app ends", () => IsAppGone() && IsClean());
     }
 
-    // Another program, such as the plugin, changes settings.json while the app runs.
+    // Another program changes settings.json while the app runs.
     private static void TestChanges()
     {
         Start(normal);
@@ -619,7 +619,7 @@ internal static class WindowTest
         Check("the wallpaper of a closed Gemini window closes too", () => VisibleStandIns().Count == 1 && IsBehind());
     }
 
-    // The plugin reads these files.
+    // Other programs can read these files.
     private static void TestFiles()
     {
         Start(normal);

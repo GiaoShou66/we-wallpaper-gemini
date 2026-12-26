@@ -42,4 +42,4 @@ Wait-For 'an update starts the running app again' {
 Run-Silent "$folder\unins000.exe"
 Wait-For 'the app is removed' { -not (Test-Path $program) }
 Wait-For 'it does not run any more' { -not (Get-Process WeWallpaperGemini -ErrorAction SilentlyContinue) }
-Wait-For 'the plugin knows that it is gone' { -not (Test-Path $status) }
+Wait-For 'its status is gone' { -not (Test-Path $status) }

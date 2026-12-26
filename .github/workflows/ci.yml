@@ -23,8 +23,6 @@ jobs:
         run: dotnet build app/WeWallpaperGemini.slnx -c Release
       - name: Test the app
         run: dotnet run --project app/tests/WeWallpaperGemini.Tests -c Release --no-build
-      - name: Test the plugin
-        run: node --test tests/plugin.test.js
 
       # GitHub has no Wallpaper Engine and no Gemini app. So a small program takes the place of Wallpaper Engine,
       # and a real Electron window takes the place of Gemini. Two tests need a real PC: GitHub has no speaker,
@@ -48,38 +46,4 @@ jobs:
         with:
           name: installer
           path: app/installer/Output
-          if-no-files-found: error
-
-  plugin:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      AGY: https://github.com/google-antigravity/antigravity-cli/releases/download/1.6.4/agy_cli_linux_x64.tar.gz
-      AGY_SHA256: 67034c90fbd89a50bf474a1031c2aef8a4af9233ee9bab085a103636cd417ff0
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Check the plugin with the Antigravity CLI
-        run: |
-          curl -fsSL "$AGY" -o "$RUNNER_TEMP/agy.tar.gz"
-          echo "$AGY_SHA256  $RUNNER_TEMP/agy.tar.gz" | sha256sum --check
-          tar -xzf "$RUNNER_TEMP/agy.tar.gz" -C "$RUNNER_TEMP"
-          "$RUNNER_TEMP/antigravity" plugin validate --strict plugin
-
-      # The name of the file tells Gemini CLI that it is for Windows.
-      - name: Pack the extension for Gemini CLI
-        run: |
-          mkdir extension
-          cp -r plugin/. gemini-cli/. extension
-          rm extension/mcp_config.json
-          npx --yes @google/gemini-cli@0.74.1 extensions validate extension
-          cd extension
-          zip -r ../win32.we-wallpaper-gemini.zip .
-      - name: Keep the extension
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: extension
-          path: win32.we-wallpaper-gemini.zip
           if-no-files-found: error

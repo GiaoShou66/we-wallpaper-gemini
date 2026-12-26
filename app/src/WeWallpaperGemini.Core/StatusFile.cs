@@ -1,4 +1,4 @@
-// Writes status.json and wallpapers.json. The plugin reads them to know the app and its wallpapers.
+// Writes status.json and wallpapers.json, so other programs can know the app and its wallpapers.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -74,7 +74,7 @@ public static class StatusFile
         Save(WallpapersName, new JsonObject { ["schemaVersion"] = 1, ["wallpapers"] = list });
     }
 
-    // For the uninstaller. Without status.json the plugin knows that the app is gone.
+    // For the uninstaller. Without status.json other programs know that the app is gone.
     public static void Delete()
     {
         DataFile.Delete(StatusName);

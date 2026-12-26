@@ -28,10 +28,9 @@ jobs:
         with:
           persist-credentials: false
 
-      # tests/plugin.test.js checks that the app and the plugin have the same version.
       - name: Compare the versions
         run: |
-          version="$(jq -r .version plugin/plugin.json)"
+          version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' app/Directory.Build.props)"
           echo "Tag $TAG, version $version"
           if [ "$TAG" != "v$version" ]; then
             echo "The tag and the version must be the same."
@@ -55,4 +54,4 @@ jobs:
           sha256sum "$setup" > "$setup.sha256"
           awk -v version="$VERSION" '$1 == "##" { found = ($2 == version); next } found' ../CHANGELOG.md > ../notes.md
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "WeWallpaper for Gemini $VERSION" \
-            --notes-file ../notes.md "$setup" "$setup.sha256" win32.we-wallpaper-gemini.zip
+            --notes-file ../notes.md "$setup" "$setup.sha256"

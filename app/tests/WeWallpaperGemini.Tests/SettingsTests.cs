@@ -118,7 +118,7 @@ public sealed class SettingsTests
         Assert.Equal("", DataFile.Read("gone.json"));
     }
 
-    // The plugin can read a file at the moment when the app replaces it.
+    // Another program can read a file at the moment when the app replaces it.
     [Fact]
     public async Task WritesWhileAnotherProgramReads()
     {

@@ -15,7 +15,7 @@ for ($i = 1; $i -le $types.Count; $i++) {
     @{ type = $types[$i - 1]; title = "Stripes $i"; file = 'stripes'; preview = 'preview.png' } |
         ConvertTo-Json | Set-Content "$folder\project.json"
     Set-Content "$folder\stripes" ('x' * $i) # another size for each, because the test sorts them by size
-    Copy-Item "$PSScriptRoot\..\..\..\plugin\logo.png" "$folder\preview.png"
+    Copy-Item "$PSScriptRoot\..\..\..\docs\library.png" "$folder\preview.png"
 }
 
 # The wallpaper of the desktop. Wallpaper Engine writes paths with forward slashes.
