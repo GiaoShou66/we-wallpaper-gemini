@@ -46,6 +46,8 @@ internal static class WindowTest
     [DllImport("user32.dll")]
     private static extern void mouse_event(uint flags, int x, int y, int data, nint extra);
     [DllImport("user32.dll")]
+    private static extern void NotifyWinEvent(uint change, nint window, int objectId, int childId);
+    [DllImport("user32.dll")]
     private static extern void keybd_event(byte key, byte scan, uint flags, nint extra);
 
     private static readonly Action[] tests =
@@ -432,6 +434,19 @@ internal static class WindowTest
             PInvoke.SetWindowPos(gemini, default, 500 - step * 5, 320 - step * 3, 0, 0, MoveOnly));
         CheckSteps("follows 20 resizes", 20, step =>
             PInvoke.SetWindowPos(gemini, default, 0, 0, 1100 - step * 10, 700 - step * 5, SizeOnly));
+        // The same events as from the mouse, when the user drops Gemini at the top of the screen.
+        NotifyWinEvent(PInvoke.EVENT_SYSTEM_MOVESIZESTART, gemini, 0, 0);
+        Check("is in front of a Gemini that the user drags", () => HasOpacity(100) && !IsBehind());
+        PInvoke.ShowWindow(gemini, SHOW_WINDOW_CMD.SW_MAXIMIZE);
+        NotifyWinEvent(PInvoke.EVENT_SYSTEM_MOVESIZEEND, gemini, 0, 0);
+        CheckStays("stays while Gemini fills the screen", () => ReadScreen(Centre(gemini)).R > 20, 600);
+        Check("is behind Gemini after that", () => IsBehind() && HasOpacity(85));
+        PInvoke.ShowWindow(gemini, SHOW_WINDOW_CMD.SW_RESTORE);
+        Check("follows restore", IsBehind);
+        PInvoke.ShowWindow(gemini, SHOW_WINDOW_CMD.SW_MAXIMIZE);
+        // The animation of Windows needs longer, and the bright wallpaper is alone at the edge of the screen meanwhile.
+        Check("Gemini fills the screen at once too", () => IsNear(ReadScreen(new Point(5, 400)), Color.FromArgb(30, 15, 0)), 200);
+        PInvoke.ShowWindow(gemini, SHOW_WINDOW_CMD.SW_RESTORE);
         CheckChange("changes to a video", normal);
         CheckChange("changes to a picture", settings);
     }
@@ -466,7 +481,13 @@ internal static class WindowTest
             PInvoke.SetWindowPos(gemini, default, 0, 0, 0, 0, OrderOnly); // Windows does that too when the user lets go
             HWND first = Native.FindWindows(window => window == gemini || IsMirror(window))[0];
             Check("Gemini cannot come in front of the wallpaper", () => IsMirror(first));
+            MoveMouse(new Point(screen.Width / 2, 0));
+            CheckBlue("at the top again both are still large", 1);
             mouse_event(0x0004, 0, 0, 0, 0);
+            CheckStays("the wallpaper stays when Gemini falls on the top of the screen",
+                () => ReadScreen(new Point(screen.Width / 2, 300)).B > 25, 600);
+            Check("and is behind it again", () => PInvoke.IsZoomed(gemini) && IsBehind() && HasOpacity(85));
+            PInvoke.ShowWindow(gemini, SHOW_WINDOW_CMD.SW_RESTORE);
         }
         PInvoke.ShowWindow(other, SHOW_WINDOW_CMD.SW_HIDE);
         PInvoke.SetWindowPos(gemini, default, 300, 200, 0, 0, MoveOnly);

@@ -19,6 +19,7 @@ internal sealed class Backdrop
     private const int MostTries = 3;
     private static readonly TimeSpan longestWait = TimeSpan.FromSeconds(14); // Windows may start this app first
     private static readonly TimeSpan longestOpening = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan settling = TimeSpan.FromMilliseconds(350);
     private static readonly Wallpaper nothing = new("", "", "", "");
 
     public readonly HWND Gemini;
@@ -38,7 +39,9 @@ internal sealed class Backdrop
     private double oldScale = 1;
     private double newScale = 1;
     private long changed; // when Windows began to change it
-    private Point held; // the point of the screen that the mouse holds, the same in every scale
+    private Point held; // the point of Gemini that the mouse holds
+    private long released; // when the user let go of Gemini
+    private bool isAnimated = true;
     private bool? round;
 
     public Backdrop(HWND gemini)
@@ -66,7 +69,18 @@ internal sealed class Backdrop
     public int Opacity { get; set; } = 100;
 
     // Where the mouse holds Gemini. Null while the user does not drag it.
-    public Grip? Grip { get; set; }
+    public Grip? Grip
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value == null) released = Stopwatch.GetTimestamp();
+        }
+    }
+
+    // The user let go of Gemini, but Windows still takes away what it showed behind it.
+    private bool IsSettling => Grip == null && Stopwatch.GetElapsedTime(released) < settling;
 
     // The old wallpaper stays until the new one can be seen.
     public void Show(Wallpaper wanted, bool withSound)
@@ -82,6 +96,7 @@ internal sealed class Backdrop
     public void Close()
     {
         GeminiWindows.SetOpacity(Gemini, 100);
+        SetAnimation(true);
         mirror.Close();
         CloseWindow(Window);
         CloseWindow(old);
@@ -114,6 +129,7 @@ internal sealed class Backdrop
     {
         if (!IsOver) Log.Write("The wallpaper window closed, but not because of this app.");
         GeminiWindows.SetOpacity(Gemini, 100);
+        SetAnimation(true);
         mirror.Hide();
         Window = HWND.Null;
         if (IsMissing) return; // the next one is already on its way
@@ -153,28 +169,34 @@ internal sealed class Backdrop
         }
         PlaceWindow();
         UpdateScale();
-        if (scale != newScale) everyPicture.Start();
+        if (scale != newScale || IsSettling) everyPicture.Start();
         bool isReady = isDrawn && PInvoke.IsWindowVisible(Window);
         if (isReady) ChooseSide();
         bool isNext = IsNext();
         RECT gemini = Native.FrameBounds(Gemini);
-        if (Grip != null) held = Grip.Find(gemini, Cursor.Position);
+        // Not while it is small, because a drop there gives Gemini a new size before its drag ends.
+        if (Grip != null && scale == 1) held = Grip.Find(gemini, Cursor.Position);
         RECT place = Shrink.Place(gemini, held, scale);
         if (!isNext || !IsAt(mirror.Window, place)) mirror.Place(Gemini, place, isNext);
         SetCorners(scale == 1 && Native.HasRoundCorners(Gemini));
         // Until then Gemini stays at 100%, or keeps the wallpaper before this one.
         if (!isReady) return isNext;
         mirror.Show(Window);
+        SetAnimation(false);
         if (mirror.IsInFront) GeminiWindows.SetOpacity(Gemini, 100);
         else GeminiWindows.SetOpacity(Gemini, Opacity);
         CloseOld();
         return isNext;
     }
 
-    // Puts every Gemini window back to 100% and closes every wallpaper window, also those of a killed app.
+    // Puts every Gemini window back to normal and closes every wallpaper window, also those of a killed app.
     public static void RemoveAll()
     {
-        foreach (HWND window in GeminiWindows.Find()) GeminiWindows.SetOpacity(window, 100);
+        foreach (HWND window in GeminiWindows.Find())
+        {
+            GeminiWindows.SetOpacity(window, 100);
+            Native.Animate(window, true);
+        }
         foreach (HWND window in WallpaperEngine.FindWindows()) CloseWindow(window);
         WebSound.Wait();
     }
@@ -279,13 +301,22 @@ internal sealed class Backdrop
         scale = Shrink.Scale(oldScale, newScale, Stopwatch.GetElapsedTime(changed));
     }
 
+    // Windows needs 0.3 seconds to make a window as large as the screen or a side of it. It shows an old picture of Gemini
+    // meanwhile, larger or smaller than the wallpaper and maybe solid. Without that animation both are there at once.
+    private void SetAnimation(bool wanted)
+    {
+        if (isAnimated == wanted) return;
+        isAnimated = wanted;
+        Native.Animate(Gemini, wanted);
+    }
+
     // While the user drags Gemini, Windows draws its own things directly behind it: the bar at the top of the screen
     // and a preview made of glass. So the wallpaper goes in front of Gemini then, as see-through as Gemini was solid.
     // That gives the same colors.
     private void ChooseSide()
     {
         int wanted = 100;
-        if (Grip != null || scale != 1) wanted -= Math.Max(Opacity, Config.LowestOpacity);
+        if (Grip != null || IsSettling || scale != 1) wanted -= Math.Max(Opacity, Config.LowestOpacity);
         if (wanted == mirror.Opacity) return;
         PInvoke.DwmFlush(); // so the changes of both windows come with the same picture on the screen
         // Before the wallpaper goes behind it, so the user never sees Gemini without the wallpaper.

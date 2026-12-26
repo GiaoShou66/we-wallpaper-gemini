@@ -63,13 +63,14 @@ If Gemini stays see-through after the app was killed, start the app again. It re
 
 - Windows fades the whole Gemini window, so the text fades too. A higher opacity helps, and so does the dark theme: in Gemini, open Settings > Theme and select Dark.
 - The small chats that open with Alt+Space and Alt+G have no wallpaper.
+- While the wallpaper is on, Gemini maximizes, minimizes and opens without the animation of Windows. That animation shows an old picture of the window, and the wallpaper would not fit it.
 - Wallpaper Engine must be running to show its wallpapers. Application wallpapers do not work.
 - When sound is off, web wallpapers are muted in the volume mixer of Windows. A web wallpaper that starts on your desktop at the same time is muted too, until the one behind Gemini closes.
 - Made for the Gemini app 1.29. If an update of Gemini breaks something, please open an [issue](https://github.com/GiaoShou66/we-wallpaper-gemini/issues).
 
 ## What it touches
 
-- **Gemini:** only the opacity of its window, with a normal Windows function. No injected code, no changed files, no debugging port. It does not read your chats.
+- **Gemini:** only the opacity of its window and the animation that Windows shows for it, with normal Windows functions. No injected code, no changed files, no debugging port. It does not read your chats.
 - **Files:** settings, status, log and small previews in `%USERPROFILE%\.we-wallpaper-gemini`.
 - **Network:** nothing. No telemetry.
 

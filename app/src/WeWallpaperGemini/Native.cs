@@ -164,6 +164,14 @@ internal static class Native
         PInvoke.DwmSetWindowAttribute(window, DWMWINDOWATTRIBUTE.DWMWA_BORDER_COLOR, MemoryMarshal.AsBytes(color));
     }
 
+    // Windows moves a window slowly to its new place when it fills the screen or a side of it. False: at once.
+    public static void Animate(HWND window, bool wanted)
+    {
+        Span<BOOL> isOff = stackalloc BOOL[] { !wanted };
+        PInvoke.DwmSetWindowAttribute(
+            window, DWMWINDOWATTRIBUTE.DWMWA_TRANSITIONS_FORCEDISABLED, MemoryMarshal.AsBytes(isOff));
+    }
+
     // Is it snapped to a side of the screen? CsWin32 does not know this one, because it is not in the Windows headers.
     [DllImport("user32.dll")]
     private static extern bool IsWindowArranged(HWND window);

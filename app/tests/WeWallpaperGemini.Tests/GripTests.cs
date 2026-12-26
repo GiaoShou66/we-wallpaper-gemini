@@ -19,7 +19,7 @@ public sealed class GripTests
             Point mouse = new(left + 700 + step / 3, 120); // the faster, the further ahead
             found = grip.Find(new Rectangle(left, 100, 1500, 800), mouse);
         }
-        Assert.Equal(new Point(left + 700, 120), found);
+        Assert.Equal(new Point(700, 20), found);
     }
 
     [Fact]
@@ -27,6 +27,6 @@ public sealed class GripTests
     {
         Grip grip = new();
         for (int i = 0; i < 5; i++) grip.Find(new Rectangle(0, 0, 1920, 1032), new Point(1400, 10));
-        Assert.Equal(new Point(1410, 20), grip.Find(new Rectangle(500, 4, 1500, 800), new Point(1410, 20)));
+        Assert.Equal(new Point(910, 16), grip.Find(new Rectangle(500, 4, 1500, 800), new Point(1410, 20)));
     }
 }

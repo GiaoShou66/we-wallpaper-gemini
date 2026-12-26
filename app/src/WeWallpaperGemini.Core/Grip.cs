@@ -11,9 +11,9 @@ public sealed class Grip
 {
     private readonly Dictionary<Point, double> votes = new();
     private Rectangle last;
-    private Point best; // from the left top corner of the window
+    private Point best;
 
-    // Where this point of the window is on the screen now.
+    // From the left top corner of the window.
     public Point Find(Rectangle window, Point mouse)
     {
         if (window.Size != last.Size) votes.Clear(); // a maximized window got smaller, and the mouse holds another point
@@ -25,6 +25,6 @@ public sealed class Grip
             if (votes[look] >= votes.GetValueOrDefault(best)) best = look;
             last = window;
         }
-        return new Point(window.X + best.X, window.Y + best.Y);
+        return best;
     }
 }

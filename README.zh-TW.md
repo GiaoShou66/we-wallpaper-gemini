@@ -63,13 +63,14 @@ Windows 設定 > 應用程式 > 已安裝的應用程式 > WeWallpaper for Gemin
 
 - Windows 會讓整個 Gemini 視窗變淡，所以文字也會變淡。調高不透明度會比較清楚，深色主題也有幫助：在 Gemini 打開 Settings > Theme，選 Dark。
 - 用 Alt+Space 和 Alt+G 開啟的小聊天視窗沒有桌布。
+- 有桌布時，Gemini 最大化、最小化和打開都沒有 Windows 的動畫。那段動畫播的是視窗的舊畫面，會和桌布對不上。
 - Wallpaper Engine 要在執行中，才能顯示它的桌布。不支援「應用程式」類型的桌布。
 - 聲音關閉時，網頁桌布會在 Windows 的音量混音器裡被靜音。這時桌面上新開的網頁桌布也會一起靜音，直到 Gemini 後面那張關閉。
 - 這個版本是為 Gemini app 1.29 做的。如果 Gemini 更新後出問題，請開 [issue](https://github.com/GiaoShou66/we-wallpaper-gemini/issues)。
 
 ## 它會動到什麼
 
-- **Gemini：** 只用一般的 Windows 功能改視窗的不透明度。不注入程式碼、不改檔案、不開除錯連接埠，也不讀你的對話。
+- **Gemini：** 只用一般的 Windows 功能，改視窗的不透明度，並關掉 Windows 替它播的動畫。不注入程式碼、不改檔案、不開除錯連接埠，也不讀你的對話。
 - **檔案：** 設定、狀態、紀錄和小預覽圖，都在 `%USERPROFILE%\.we-wallpaper-gemini`。
 - **網路：** 完全不連線，也沒有遙測。
 
