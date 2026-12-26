@@ -1,7 +1,7 @@
 <!-- Shared by the app and its tests. -->
 <Project>
   <PropertyGroup>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Company>GiaoShou66</Company>
     <Product>WeWallpaper for Gemini</Product>
     <Copyright>Copyright (c) 2026 GiaoShou</Copyright>
